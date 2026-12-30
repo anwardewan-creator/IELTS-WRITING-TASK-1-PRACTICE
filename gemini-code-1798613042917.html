@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strict IELTS Writing Task 1 Simulator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --ielts-red: #d32f2f; --ielts-blue: #003366; --light-bg: #f4f6f8; --border: #ccc; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: var(--light-bg); color: #333; }
+        header { background-color: var(--ielts-blue); color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .container { max-width: 1300px; margin: 0 auto; padding: 20px; }
+        
+        /* Login Page */
+        #login-page { background: white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 600px; margin: 50px auto; text-align: center; }
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; color: var(--ielts-blue); }
+        .form-group input, select { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 4px; font-size: 16px; }
+        button { background-color: var(--ielts-red); color: white; border: none; padding: 12px 25px; font-size: 16px; font-weight: bold; border-radius: 4px; cursor: pointer; transition: 0.2s; }
+        button:hover { background-color: #b71c1c; }
+
+        /* Test Interface */
+        #test-page { display: none; height: calc(100vh - 120px); }
+        .split-pane { display: flex; gap: 20px; height: 100%; }
+        .pane-left, .pane-right { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow-y: auto; }
+        .pane-left { flex: 1.2; border-right: 2px solid var(--border); }
+        .pane-right { flex: 1; display: flex; flex-direction: column; }
+        
+        .visual-container { margin: 20px 0; padding: 15px; border: 1px solid #ddd; background: #fff; text-align: center; border-radius: 4px; }
+        table.ielts-table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        table.ielts-table th, table.ielts-table td { border: 1px solid #999; padding: 10px; text-align: center; }
+        table.ielts-table th { background-color: #e0e0e0; font-weight: bold; color: #111; }
+        
+        textarea { flex: 1; width: 100%; resize: none; padding: 15px; font-size: 16px; border: 1px solid var(--border); border-radius: 4px; box-sizing: border-box; line-height: 1.7; font-family: inherit; }
+        textarea:focus { outline: 2px solid var(--ielts-blue); }
+        .status-bar { display: flex; justify-content: space-between; margin-top: 15px; font-weight: bold; align-items: center; }
+
+        /* Review Interface */
+        #review-page { display: none; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .score-box { display: flex; justify-content: space-between; background: #f8f9fa; padding: 25px; border-radius: 8px; margin-bottom: 25px; border: 1px solid #e0e0e0; }
+        .score-item { text-align: center; flex: 1; border-right: 1px solid #ddd; }
+        .score-item:last-child { border-right: none; }
+        .score-item h3 { margin: 0 0 10px 0; color: var(--ielts-blue); font-size: 15px; text-transform: uppercase; letter-spacing: 1px;}
+        .score-item p { font-size: 28px; margin: 0; font-weight: bold; color: var(--ielts-red); }
+        
+        .feedback-notes { background: #fff3e0; border-left: 5px solid #ff9800; padding: 20px; margin-bottom: 25px; font-size: 15px; line-height: 1.6;}
+        .feedback-notes strong { color: #d32f2f; }
+        
+        .review-text { line-height: 1.8; padding: 20px; background: #fafafa; border: 1px solid #eee; border-radius: 4px; font-size: 16px; white-space: pre-wrap; margin-bottom: 30px;}
+        
+        .sample-tabs { margin-top: 20px; }
+        .tab-buttons { display: flex; border-bottom: 2px solid var(--ielts-blue); margin-bottom: 15px; }
+        .tab-btn { background: transparent; color: #555; padding: 10px 20px; border: none; font-weight: bold; border-radius: 4px 4px 0 0; }
+        .tab-btn.active { background: var(--ielts-blue); color: white; }
+        .tab-content { display: none; padding: 20px; border: 1px solid var(--border); background: #fff; border-radius: 0 0 4px 4px; font-size: 15px; line-height: 1.7; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="font-size: 20px;"><strong>IELTS Academic Writing Task 1 </strong> | Strict Examiner Simulator</div>
+        <div id="candidate-info" style="display:none; font-size: 16px;">
+            Candidate: <span id="display-name" style="font-weight:bold;"></span> | ID: <span id="display-id" style="font-weight:bold;"></span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- LOGIN PAGE -->
+        <div id="login-page">
+            <h2 style="color: var(--ielts-blue); margin-top:0;">Start Your Assessment</h2>
+            <p style="color: #555; margin-bottom: 30px;">This simulator applies strict IELTS grading criteria. Repetitive, off-topic, or meaningless answers will be heavily penalized.</p>
+            <div class="form-group">
+                <label>Full Name:</label>
+                <input type="text" id="cand-name" placeholder="Enter your full name" required>
+            </div>
+            <div class="form-group">
+                <label>Candidate ID:</label>
+                <input type="text" id="cand-id" placeholder="Enter your ID (e.g., 001234)" required>
+            </div>
+            <div class="form-group">
+                <label>Select Official Question:</label>
+                <select id="q-select"></select>
+            </div>
+            <button onclick="startTest()" style="width: 100%;">Start 20-Minute Test</button>
+        </div>
+
+        <!-- TEST PAGE -->
+        <div id="test-page">
+            <div class="status-bar" style="margin-bottom: 15px; border-bottom: 2px solid var(--border); padding-bottom: 10px;">
+                <h3 id="q-title" style="color: var(--ielts-blue); margin:0;"></h3>
+                <div id="timer" style="color: var(--ielts-red); font-size: 20px;">20:00</div>
+            </div>
+            <div class="split-pane">
+                <div class="pane-left">
+                    <p style="font-size: 15px;"><strong>You should spend about 20 minutes on this task.</strong></p>
+                    <p id="q-prompt" style="font-size: 16px; font-weight: bold; color: #222;"></p>
+                    <div id="visual-render-area" class="visual-container"></div>
+                    <p style="font-size: 15px;"><em>Summarise the information by selecting and reporting the main features, and make comparisons where relevant.<br><br>Write at least 150 words.</em></p>
+                </div>
+                <div class="pane-right">
+                    <textarea id="essay-box" spellcheck="false" placeholder="Type your answer here...&#10;&#10;Ensure you include:&#10;1. An introduction (paraphrasing the prompt)&#10;2. A clear overview (identifying main trends)&#10;3. Specific data paragraphs (supporting your overview with numbers)"></textarea>
+                    <div class="status-bar">
+                        <div style="font-size: 16px;">Word count: <span id="word-count" style="color: var(--ielts-blue);">0</span></div>
+                        <button onclick="submitTest()">Submit Answer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- REVIEW PAGE -->
+        <div id="review-page">
+            <h2 style="color: var(--ielts-blue); border-bottom: 2px solid var(--border); padding-bottom: 10px;">Official Scorecard & Analysis</h2>
+            
+            <div class="score-box">
+                <div class="score-item"><h3>Overall Band</h3><p id="res-overall">0.0</p></div>
+                <div class="score-item"><h3>Task Achievement</h3><p id="res-ta">0.0</p></div>
+                <div class="score-item"><h3>Coherence & Cohesion</h3><p id="res-cc">0.0</p></div>
+                <div class="score-item"><h3>Lexical Resource</h3><p id="res-lr">0.0</p></div>
+                <div class="score-item"><h3>Grammar (GRA)</h3><p id="res-gra">0.0</p></div>
+            </div>
+
+            <div class="feedback-notes" id="examiner-notes"></div>
+
+            <h3>Your Submission <span style="font-size:14px; font-weight:normal; color:#666;">(Review your structure)</span></h3>
+            <div id="reviewed-text" class="review-text"></div>
+
+            <div class="sample-tabs">
+                <div class="tab-buttons">
+                    <button class="tab-btn active" onclick="showTab('band9')">Band 9.0 Full Model</button>
+                    <button class="tab-btn" onclick="showTab('band8')">Band 8.0 Full Model</button>
+                </div>
+                <div id="band9" class="tab-content active"></div>
+                <div id="band8" class="tab-content"></div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button onclick="location.reload()">Take Another Test</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+// --- QUESTION DATABASE (20 Unique, High-Quality Questions) ---
+const questions = [
+    {
+        id: 1, title: "1. Fish and Meat Consumption (Line Graph)",
+        prompt: "The graph below shows the consumption of fish and some different kinds of meat in a European country between 1979 and 2004.",
+        renderType: "chart",
+        setup: (ctx) => new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['1979', '1984', '1989', '1994', '1999', '2004'],
+                datasets: [
+                    { label: 'Beef', data: [220, 160, 140, 180, 130, 110], borderColor: '#d32f2f', fill: false, tension: 0.1 },
+                    { label: 'Chicken', data: [150, 160, 200, 220, 230, 250], borderColor: '#1976d2', fill: false, tension: 0.1 },
+                    { label: 'Lamb', data: [150, 110, 110, 75, 60, 55], borderColor: '#388e3c', fill: false, tension: 0.1 },
+                    { label: 'Fish', data: [60, 48, 45, 42, 40, 38], borderColor: '#fbc02d', fill: false, tension: 0.1 }
+                ]
+            },
+            options: { scales: { y: { beginAtZero: true, max: 300, title: {display: true, text: "Grams per person per week"} } } }
+        }),
+        band9: "The line graph illustrates the amount of fish and three other kinds of meat, namely lamb, beef and chicken, that people in a European country consumed between 1979 and 2004.\n\nOverall, the consumption of fish showed a small degree of fluctuation; meanwhile, the figures for lamb, beef and chicken changed dramatically. Chicken was the only meat to show an overall increase over the period.\n\nStarting at roughly 60 grams per person per week in 1979, the amount of fish slightly declined over the 25-year period to finish at just below 40 grams. However, lamb and beef consumption, starting with very high points of 150 grams and 220 grams respectively, experienced many fluctuations but had a main tendency to diminish up to the year 2004. By the end of the period, beef consumption had halved to 110 grams, and lamb had dropped significantly to approximately 55 grams.\n\nUnlike these two kinds of food, the consumption of chicken, with a lower start than beef at 150 grams, tended to soar. It overtook beef in 1989 and continued its upward trajectory, reaching its peak of 250 grams per person a week in 2004.",
+        band8: "The provided line chart details the weekly per capita consumption of four distinct types of meat in a European nation from 1979 to 2004.\n\nOverall, it is highly noticeable that while the popularity of chicken surged significantly over the 25-year timeframe, the intake of beef, lamb, and fish experienced a downward trend.\n\nIn 1979, beef was the most widely consumed meat at approximately 220 grams per week, followed by chicken and lamb, both tied at 150 grams. Over the subsequent years, beef consumption fluctuated but ultimately fell drastically to 110 grams by 2004. Similarly, the amount of lamb eaten saw a sharp and consistent decline, plummeting to nearly a third of its original figure, ending at just over 50 grams.\n\nConversely, chicken consumption rose steadily. It surpassed beef as the most popular meat around 1989 and peaked at 250 grams at the end of the period. Fish remained the least popular food throughout, showing a very slight and gradual decline from 60 grams to just under 40 grams by 2004."
+    },
+    {
+        id: 2, title: "2. Consumer Goods Expenditure (Bar Chart)",
+        prompt: "The chart below shows the expenditure of two countries on consumer goods in 2010 (pounds sterling).",
+        renderType: "chart",
+        setup: (ctx) => new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Cars', 'Computers', 'Books', 'Perfume', 'Cameras'],
+                datasets: [
+                    { label: 'France', data: [400000, 380000, 300000, 200000, 150000], backgroundColor: '#42a5f5' },
+                    { label: 'UK', data: [450000, 350000, 400000, 140000, 350000], backgroundColor: '#ef5350' }
+                ]
+            },
+            options: { scales: { y: { beginAtZero: true, max: 500000, title:{display:true, text:"Pounds Sterling"} } } }
+        }),
+        band9: "The bar chart compares the amount of money spent on five different consumer goods in France and the UK in 2010.\n\nOverall, the UK spent more money on consumer goods than France in all categories except computers and perfume. Cars and books were the highest expenditures for the British, whereas the French spent the most on cars and computers.\n\nIn terms of cars, the UK spent 450,000 pounds, whereas France spent exactly 400,000 pounds. Similarly, the British expenditure on books and cameras was significantly higher than that of the French. The UK spent 400,000 pounds on books and 350,000 on cameras, compared to France's 300,000 and 150,000 pounds respectively.\n\nBy contrast, the French spent more on computers and perfume. The expenditure on computers in France was 380,000 pounds, slightly higher than the UK's 350,000 pounds. Finally, perfume accounted for 200,000 pounds of French expenditure, while the UK spent the least amount of money on this item, at 140,000 pounds.",
+        band8: "The bar chart illustrates the financial outlay of consumers in France and the United Kingdom across five distinct product categories during the year 2010.\n\nOverall, it is evident that British consumers outspent their French counterparts in the majority of categories, particularly on cars, books, and cameras. France only recorded higher spending in the areas of computers and perfume.\n\nLooking at the most significant expenses, both nations allocated the largest portion of their funds to automobiles, with the UK spending £450,000 and France £400,000. Books were the second most popular item in the UK at £400,000, which was £100,000 more than what was spent in France. Furthermore, British expenditure on cameras (£350,000) was more than double the French figure (£150,000).\n\nConversely, France led in computer sales, spending £380,000 compared to the UK's £350,000. Additionally, the French spent £200,000 on perfume, whereas this was the least purchased item in the UK, accounting for a mere £140,000."
+    },
+    {
+        id: 3, title: "3. Hydro-electric Power (Process Diagram)",
+        prompt: "The diagram below shows the process of hydro-electric power generation.",
+        renderType: "html",
+        htmlContent: `
+        <svg viewBox="0 0 600 350" fill="none" stroke="black" style="width:100%; border:1px solid #ccc; background:#f5fcff;">
+            <rect x="20" y="250" width="100" height="80" fill="#0288d1" stroke="none"/>
+            <text x="70" y="295" font-family="Arial" font-size="14" text-anchor="middle" fill="#fff">Sea</text>
+            <circle cx="70" cy="80" r="25" fill="#fbc02d" stroke="none"/>
+            <path d="M 70 240 L 70 120" stroke="#000" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrow)"/>
+            <text x="75" y="180" font-family="Arial" font-size="12">Evaporation</text>
+            <path d="M 120 80 Q 150 50 180 80 Q 210 50 240 80 Q 210 110 180 110 Q 150 110 120 80" fill="#9e9e9e" stroke="none"/>
+            <path d="M 180 120 L 180 200" stroke="#000" stroke-width="2" stroke-dasharray="3,3"/>
+            <text x="190" y="160" font-family="Arial" font-size="12">Rain</text>
+            <polygon points="200,200 320,200 320,250 200,250" fill="#0288d1" stroke="none"/>
+            <line x1="320" y1="180" x2="320" y2="250" stroke="#000" stroke-width="6"/>
+            <text x="260" y="230" font-family="Arial" font-size="12" text-anchor="middle" fill="#fff">Reservoir / Dam</text>
+            <text x="330" y="195" font-family="Arial" font-size="11">Valve (open/close)</text>
+            <path d="M 320 230 L 400 230" stroke="#000" stroke-width="4"/>
+            <circle cx="420" cy="230" r="20" fill="#d32f2f"/>
+            <text x="420" y="270" font-family="Arial" font-size="12" text-anchor="middle">Turbine</text>
+            <path d="M 420 210 L 420 120 L 500 120" stroke="#000" stroke-width="2"/>
+            <rect x="480" y="100" width="40" height="40" fill="#757575"/>
+            <text x="500" y="90" font-family="Arial" font-size="12" text-anchor="middle">Transformer Station</text>
+            <path d="M 500 140 L 500 300 L 250 300" stroke="#000" stroke-width="2" stroke-dasharray="4,4"/>
+            <text x="380" y="320" font-family="Arial" font-size="12" text-anchor="middle">Underground cables</text>
+            <rect x="180" y="280" width="70" height="40" fill="#8d6e63"/>
+            <text x="215" y="275" font-family="Arial" font-size="11" text-anchor="middle" fill="#fff">Hospitals/Schools</text>
+        </svg>`,
+        band9: "The diagram illustrates the various stages involved in generating hydro-electric power.\n\nOverall, it is a cyclical, natural process combined with a man-made mechanical phase. The process begins with the evaporation of seawater by the sun, and ends with the distribution of electricity to public facilities such as hospitals and schools.\n\nLooking at the natural phase, the sun evaporates water from the sea, which then rises and condenses to form clouds. This phenomenon eventually results in rainfall over mountainous regions. The rainwater is then captured in a man-made reservoir located behind a large dam. \n\nMoving to the mechanical phase, the water stored in the reservoir is carefully released through a valve. It flows downward with high pressure to drive a turbine. The spinning of this turbine generates electrical power, which is subsequently transmitted to a transformer station via high-voltage aerial cables. Finally, the processed electricity is distributed through a network of underground cables to power civil infrastructure, including hospitals and schools.",
+        band8: "The provided diagram details the multi-stage process of generating electricity using water power.\n\nOverall, the process relies on the natural water cycle to supply water, followed by a series of mechanical steps to capture and distribute energy to end-users.\n\nInitially, solar energy heats the sea, causing water to evaporate. This water vapour condenses to form clouds, which subsequently produce rain. The rainwater flows into a reservoir, where it is held back by a dam. The flow of water is controlled by a valve; when opened, the water rushes through a pipe and forces a turbine to spin.\n\nThis mechanical rotation is the catalyst for electricity generation. Once produced, the electricity is transported via overhead high-voltage cables to a transformer station. At the final stage, the conditioned electricity is transferred through underground cables to provide power to community buildings, specifically schools and hospitals."
+    },
+    {
+        id: 4, title: "4. Proposed Shopping Centre (Map)",
+        prompt: "The map below shows two proposed locations for a new shopping centre in a city.",
+        renderType: "html",
+        htmlContent: `
+        <svg viewBox="0 0 600 300" fill="none" stroke="black" style="width:100%; border:1px solid #ccc; background:#fff;">
+            <ellipse cx="300" cy="160" rx="200" ry="120" fill="#ffcdd2" stroke="none"/>
+            <circle cx="300" cy="160" r="40" fill="#e53935" stroke="none"/>
+            <text x="300" y="165" font-family="Arial" font-size="12" text-anchor="middle" fill="#fff">CBD</text>
+            <line x1="100" y1="60" x2="500" y2="260" stroke="#424242" stroke-width="4"/>
+            <line x1="300" y1="160" x2="350" y2="280" stroke="#000" stroke-width="4" stroke-dasharray="10,5"/>
+            <rect x="380" y="100" width="20" height="20" fill="#1976d2" stroke="#000"/>
+            <text x="390" y="90" font-family="Arial" font-size="14" font-weight="bold" text-anchor="middle" fill="#1976d2">Site A</text>
+            <rect x="120" y="40" width="20" height="20" fill="#1976d2" stroke="#000"/>
+            <text x="130" y="30" font-family="Arial" font-size="14" font-weight="bold" text-anchor="middle" fill="#1976d2">Site B</text>
+            <rect x="10" y="240" width="10" height="10" fill="#e53935"/> <text x="25" y="250" font-family="Arial" font-size="10">CBD</text>
+            <rect x="10" y="255" width="10" height="10" fill="#ffcdd2"/> <text x="25" y="265" font-family="Arial" font-size="10">Suburbs</text>
+            <rect x="10" y="270" width="10" height="10" fill="#fff"/> <text x="25" y="280" font-family="Arial" font-size="10">Countryside</text>
+        </svg>`,
+        band9: "The map illustrates two potential sites, A and B, for the construction of a new shopping complex in an urban area.\n\nOverall, the two sites offer contrasting advantages; site A is centrally located within the residential zone and is highly accessible by multiple transport links, whereas site B is situated in the countryside and caters primarily to vehicular traffic from outside the city.\n\nLooking at Site A, it is positioned within the residential suburbs to the east, placing it close to the central business district (CBD). Crucially, it sits directly at the intersection of a main road and a railway line. This provides excellent access for city dwellers utilizing either public or private transportation.\n\nSite B, by contrast, is located to the north-west, completely outside the city limits in the countryside zone. While it entirely lacks proximity to the railway network and the CBD, it is situated adjacent to a main road. This specific placement makes it highly accessible for drivers coming from neighboring towns, rather than serving local suburban residents.",
+        band8: "The given map details two possible locations for building a new shopping mall, highlighting their proximity to city zones and transport infrastructure.\n\nOverall, Site A is integrated into the city's transport network and residential areas, while Site B is isolated in the countryside but accessible via a major road.\n\nSite A is situated in the eastern suburbs of the city, relatively close to the Central Business District (CBD). Its location is highly strategic for local shoppers, as it is serviced by both a main road and a railway line that runs directly into the CBD. This dual access makes it convenient for both drivers and train passengers.\n\nConversely, Site B is located far to the north-west, entirely outside the residential suburbs and nestled in the countryside. It is situated alongside the main road, but unlike Site A, it has no access to the railway. This suggests that Site B would primarily attract car-driving customers, potentially targeting demographics from outside the immediate city limits."
+    },
+    {
+        id: 5, title: "5. Energy Production in France (Two Pie Charts)",
+        prompt: "The charts below show the comparison of energy production of France in 1995 and 2005.",
+        renderType: "html",
+        htmlContent: `
+        <div style="display:flex; justify-content:space-around; align-items:center;">
+            <div style="width:45%;"><canvas id="pie1"></canvas><p style="text-align:center; font-weight:bold;">1995</p></div>
+            <div style="width:45%;"><canvas id="pie2"></canvas><p style="text-align:center; font-weight:bold;">2005</p></div>
+        </div>
+        `,
+        setup: function() {
+            new Chart(document.getElementById('pie1'), { type: 'pie', data: { labels: ['Gas', 'Coal', 'Petro', 'Nuclear', 'Other'], datasets: [{ data: [29.63, 29.80, 29.27, 6.40, 4.90], backgroundColor: ['#ccc','#000','#ff9800','#4caf50','#f44336'] }] } });
+            new Chart(document.getElementById('pie2'), { type: 'pie', data: { labels: ['Gas', 'Coal', 'Petro', 'Nuclear', 'Other'], datasets: [{ data: [30.31, 30.93, 19.55, 10.10, 9.10], backgroundColor: ['#ccc','#000','#ff9800','#4caf50','#f44336'] }] } });
+        },
+        band9: "The pie charts compare five different types of energy sources, namely coal, gas, petro, nuclear and other, used in France in 1995 and 2005.\n\nOverall, it is clear that gas and coal made up the biggest proportions of energy production in both years. Remarkably, the amount of energy produced from petro decreased significantly in 2005, which contrasted with the increase in the use of nuclear and other alternative sources.\n\nIn 1995, both gas and coal occupied approximately 29.6% and 29.8% of the French total energy production. After 10 years, there was a slight rise in those figures, with both reaching just under 31%. Conversely, roughly 29.27% of energy came from petro in 1995. However, by 2005, that figure considerably declined by about 10%, dropping to 19.55%.\n\nMeanwhile, the use of nuclear power and other materials to generate energy became more popular. Nuclear energy rose from 6.40% in 1995 to 10.10% in 2005. Similarly, other sources nearly doubled from 4.90% to 9.10% over the same decade.",
+        band8: "The two pie charts illustrate the shifts in energy generation sources in France over a ten-year period from 1995 to 2005.\n\nOverall, the reliance on petrochemicals saw a marked decrease, whereas the utilization of nuclear energy and other unspecified sources experienced notable growth. Coal and gas remained the primary energy providers throughout the decade.\n\nIn 1995, coal, gas, and petro were utilized in almost equal measure, each accounting for roughly 29% of total production. By 2005, the proportions of coal and gas increased slightly to 30.93% and 30.31% respectively. In stark contrast, petrochemical energy dropped sharply by nearly 10%, falling to 19.55%.\n\nAs the use of petro declined, alternative sources gained traction. Nuclear power, which constituted only 6.40% in 1995, expanded its share to 10.10% by 2005. The 'other' category followed a similar upward trajectory, almost doubling its initial figure from 4.90% to 9.10%."
+    },
+    {
+        id: 6, title: "6. UK Commuters (Line Graph)",
+        prompt: "The graph below shows the average number of UK commuters travelling each day by car, bus or train between 1970 and 2030 (millions).",
+        renderType: "chart",
+        setup: (ctx) => new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['1970', '1980', '1990', '2000', '2010', '2020', '2030'],
+                datasets: [
+                    { label: 'Car', data: [5, 5.2, 6, 7, 7, 7.5, 9], borderColor: '#003366', fill: false },
+                    { label: 'Bus', data: [4, 4, 3.8, 3.6, 3.2, 3.1, 2.5], borderColor: '#4caf50', fill: false },
+                    { label: 'Train', data: [2, 2.2, 2.5, 3, 3, 4, 5], borderColor: '#ff9800', fill: false }
+                ]
+            },
+            options: { scales: { y: { beginAtZero: true, max: 10, title:{display:true, text:"Millions"} } } }
+        }),
+        band9: "The line graph provides data on the varying transportation methods adopted by UK commuters spanning from 1970 to projected figures for 2030.\n\nOverall, the car was the most popular mode of transport, steadily increasing over the period, while bus ridership showed a consistent decline. Trains, though initially the least used, experienced notable and continuous growth.\n\nIn 1970, 5 million commuters travelled by car. This number rose gradually, peaking at a projected 9 million by 2030. Train travel followed a similar upward trajectory; starting at 2 million users in 1970, it fluctuated slightly before gaining strong upward momentum, projecting to reach 5 million by 2030.\n\nConversely, bus travel exhibited the opposite trend. It started at 4 million users in 1970, making it the second most popular method at the time. However, it experienced a gradual, uninterrupted decline, and is expected to drop to just 2.5 million by 2030, becoming the least preferred mode of transport.",
+        band8: "The chart highlights the daily commuting preferences in the UK over a 60-year timeframe, including future projections up to 2030.\n\nOverall, the use of personal cars and trains demonstrates an upward trend, whereas commuting by bus is declining. Cars maintained dominance throughout the entire period.\n\nLooking at the most favored method, car usage stood at 5 million daily commuters in 1970. This figure climbed steadily to reach 7 million by 2000 and is forecasted to hit a high of 9 million by 2030. Train usage, despite starting as the least popular option at 2 million, showed a positive trend, overtaking buses around 2015 and is projected to reach 5 million.\n\nIn contrast, the bus was utilized by 4 million people in 1970. This figure remained stable until 1980 before beginning a slow, steady descent. By 2030, it is anticipated that bus commuters will fall to just 2.5 million, marking a significant decline."
+    },
+    {
+        id: 7, title: "7. Minutes Spent with Doctor (Table)",
+        prompt: "The table shows data about the average length of time (in minutes) that people of different ages spend in a consultation with family doctors in four countries.",
+        renderType: "html",
+        htmlContent: `<table class='ielts-table'><tr><th>Age (years)</th><th>France</th><th>Japan</th><th>USA</th><th>UK</th></tr><tr><td>0-10</td><td>16</td><td>14</td><td>13</td><td>9</td></tr><tr><td>20-40</td><td>25</td><td>16</td><td>19</td><td>13</td></tr><tr><td>60-70</td><td>34</td><td>13</td><td>27</td><td>15</td></tr><tr><td>70+</td><td>38</td><td>14</td><td>31</td><td>21</td></tr></table>`,
+        band9: "The table gives information about the typical time that patients spend with doctors in various countries, split by age group.\n\nOverall, the most common trend is for consultation times to increase consistently as patients grow older in almost all countries, with Japan being the clear exception. Furthermore, French patients consistently receive the longest consultations.\n\nLooking at France, the USA, and the UK, time spent with a doctor rises alongside age. For example, the figure in France more than doubles from 16 minutes for young children to 38 minutes for patients aged 70 and over. Likewise, the USA figure rises from 13 to 31, and the UK from 9 to 21 minutes. Across all age brackets, the UK records the shortest consultation times among these three nations.\n\nJapan, however, is a notable exception to this pattern. The time spent with a physician fluctuates marginally across age groups, remaining remarkably static between 13 and 16 minutes regardless of the patient's age.",
+        band8: "This table demonstrates consulting durations with physicians across four countries categorized by four age demographics.\n\nGenerally, it is evident that older patients demand more consultation time in France, the USA, and the UK. Japan breaks this trend, showing consistent times across all ages.\n\nIn France, young children (0-10) spend 16 minutes with a doctor, which increases progressively to a maximum of 38 minutes for those aged 70 and above. The USA follows a similar trajectory, starting at 13 minutes and culminating at 31 minutes for the elderly. The UK records the lowest durations overall, climbing from just 9 minutes for youth to 21 minutes for senior citizens.\n\nConversely, Japanese consultation times remain incredibly stable. The duration hovers between 13 and 16 minutes, showing no significant correlation with the age of the patient. The peak time in Japan (16 minutes for 20-40 year-olds) is less than half the peak time in France."
+    },
+    {
+        id: 8, title: "8. Heart Attacks per Year (Bar Chart)",
+        prompt: "The chart below indicates the number of people who have heart attacks every year in the US (in thousands).",
+        renderType: "chart",
+        setup: (ctx) => new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['29-44', '45-64', '65+'],
+                datasets: [
+                    { label: 'Men', data: [123, 424, 440], backgroundColor: '#1976d2' },
+                    { label: 'Women', data: [3, 136, 374], backgroundColor: '#e53935' }
+                ]
+            },
+            options: { scales: { y: { beginAtZero: true, title:{display:true, text:"Thousands"} } } }
+        }),
+        band9: "The chart gives data about the differences in the annual number of men and women of three age groups who suffer from heart attacks in the USA.\n\nOverall, it is clear that as people grow older, the risk for heart attacks increases significantly. Furthermore, heart attacks happen much more frequently to men than to women across all age brackets.\n\nAt the age of 29 to 44, 123 thousand male patients have heart attacks, while the figure for women is only 3 thousand. Remarkably, from 45 to 64 years old, there is a dramatic surge for both genders; 424 thousand men undergo heart attacks, and 136 thousand is the number for women.\n\nThis upward trend continues and peaks in the 65+ category. The number of men suffering from this condition reaches 440 thousand. The most striking increase, however, is seen in women in this oldest age group, where the figure more than doubles from the previous bracket to reach 374 thousand, significantly narrowing the gap between the genders.",
+        band8: "The bar chart portrays the incidence of heart attacks annually in the US, segmented by age and gender.\n\nOverall, age heavily correlates with frequency, impacting older demographics the most. Additionally, men are considerably more susceptible to heart attacks than women at every stage of life.\n\nIn the youngest demographic (29-44), heart attacks are relatively uncommon for women, with only 3,000 cases recorded. Men in this group, however, experience 123,000 cases. Moving to the 45-64 age bracket, the figures jump drastically. Male cases soar to 424,000, while female cases rise to 136,000.\n\nThe highest incidence of heart attacks occurs in citizens aged 65 and older. Here, male cases peak at 440,000. Interestingly, female cases exhibit the sharpest proportional increase in this bracket, climbing to 374,000. This indicates that while men are always at higher risk, the disparity between genders decreases significantly in old age."
+    },
+    {
+        id: 9, title: "9. Poverty by Household Type (Table)",
+        prompt: "The table shows the proportion of people from each household type living in poverty in Australia in 1999.",
+        renderType: "html",
+        htmlContent: `<table class='ielts-table'><tr><th>Family type</th><th>Proportion in poverty</th></tr><tr><td>Single aged person</td><td>6% (54,000)</td></tr><tr><td>Aged couple</td><td>4% (48,000)</td></tr><tr><td>Single, no children</td><td>19% (359,000)</td></tr><tr><td>Couple, no children</td><td>7% (211,000)</td></tr><tr><td>Sole parent</td><td>21% (232,000)</td></tr><tr><td>Couple with children</td><td>12% (933,000)</td></tr><tr><td><b>All households</b></td><td><b>11% (1,837,000)</b></td></tr></table>`,
+        band9: "The table illustrates poverty rates categorized by six different household structures in Australia during 1999.\n\nOverall, the national poverty average stood at 11%, encompassing over 1.8 million people. The most notable observation is that sole parents represented the highest demographic suffering from poverty, while aged couples and single aged persons were the least affected.\n\nSole parents and singles without children were the most financially vulnerable, registering poverty levels of 21% (232,000 people) and 19% (359,000 people) respectively. Couples with children also sat slightly above the national average at 12%, though they represented the largest total number of impoverished individuals at 933,000.\n\nBy stark contrast, older demographics and childless couples enjoyed far more financial stability. Couples with no children had a poverty rate of just 7%. Meanwhile, only 6% of single aged persons and a mere 4% of aged couples lived below the poverty line, accounting for approximately 100,000 people combined.",
+        band8: "The provided table outlines relative poverty indices across varied family setups in Australia in the year 1999.\n\nOverall, lone parents faced the highest poverty incidence, contrasting sharply with senior citizens who experienced the lowest rates. The overall average for all households was 11%.\n\nLooking at families with children, 21% of sole parents lived in poverty. Couples with children had a lower rate of 12%, but this group comprised the largest absolute number of poor individuals (933,000). Single people without children also struggled significantly, with nearly one-fifth (19%) falling below the poverty line.\n\nConversely, couples without children had a much lower poverty rate at 7%. The most financially secure groups were the elderly. Only 6% of single aged people and 4% of aged couples were impoverished. These figures indicate that households lacking dual incomes or those supporting children are generally more susceptible to financial hardship."
+    },
+    {
+        id: 10, title: "10. Train Passengers (Bar Chart)",
+        prompt: "The chart below shows the number of passengers arriving at a train station per hour across a day.",
+        renderType: "chart",
+        setup: (ctx) => new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['6am', '8am', '10am', '12pm', '2pm', '4pm', '6pm', '8pm', '10pm'],
+                datasets: [{ label: 'Passengers', data: [480, 690, 340, 700, 290, 230, 670, 450, 300], backgroundColor: '#607d8b' }]
+            },
+            options: { scales: { y: { beginAtZero: true } } }
+        }),
+        band9: "The bar chart details the passenger volumes arriving at a station at two-hour intervals from 6am to 10pm.\n\nOverall, passenger numbers fluctuate significantly, peaking three distinct times during the day: morning rush hour, midday, and the evening commute. The lowest traffic is recorded in the mid-afternoon.\n\nAt 6am, 480 passengers arrive, a figure which rises sharply to 690 by 8am before halving to 340 at 10am. There is a second major peak of exactly 700 passengers at 12pm, making it the busiest time of the day.\n\nFollowing this midday surge, numbers plummet to 290 at 2pm and reach a daily low of 230 at 4pm. A third spike occurs at 6pm, reaching 670 passengers as people likely commute home. After this evening rush, the volume tails off steadily, dropping to 450 at 8pm and finally 300 by 10pm.",
+        band8: "This visual represents foot traffic arriving at a rail terminal between 6am and 10pm.\n\nOverall, traffic peaks synchronously with standard commuting and lunch hours, while dropping notably during mid-afternoon and late evening.\n\nThe day begins with 480 passengers at 6am, climbing rapidly to a morning peak of 690 at 8am. This is followed by a sharp dip to 340 at 10am. The station then sees its highest volume at noon, with 700 arrivals.\n\nIn the afternoon, passenger numbers drop substantially, hitting the lowest recorded figure of 230 at 4pm. However, this lull is brief, as numbers surge again to 670 at 6pm, coinciding with the end of the traditional workday. From 6pm onwards, a steady decline is observed, finishing the period at 300 passengers at 10pm."
+    },
+    {
+        id: 11, title: "11. Oil Consumption & Unemployment (Mixed)",
+        prompt: "Chart A shows the rate of oil consumption (in millions of barrels) in a small country from 1950 to 2010. Chart B shows the number of people employed in the oil industry and the unemployment rate.",
+        renderType: "html",
+        htmlContent: `
+        <div style="font-size:13px; margin-bottom:10px;"><b>Chart A: Oil Consumption (m barrels)</b></div>
+        <canvas id="mix1" height="100"></canvas>
+        <div style="font-size:13px; margin-top:20px;"><b>Chart B: Employment Data</b></div>
+        <table class='ielts-table'><tr><th>Year</th><th>'50</th><th>'60</th><th>'70</th><th>'80</th><th>'90</th><th>'00</th><th>'10</th></tr><tr><td>Oil Emp ('000s)</td><td>1.0</td><td>1.2</td><td>1.0</td><td>1.8</td><td>2.2</td><td>2.7</td><td>3.1</td></tr><tr><td>Unemployment %</td><td>4.0</td><td>4.1</td><td>3.9</td><td>3.1</td><td>2.8</td><td>2.2</td><td>1.6</td></tr></table>
+        `,
+        setup: function() {
+            new Chart(document.getElementById('mix1'), { type: 'line', data: { labels: ['1950','1960','1970','1980','1990','2000','2010'], datasets: [{ label: 'Consumption', data: [20, 22, 20, 31, 37, 40, 50], borderColor: '#000'}] } });
+        },
+        band9: "The charts show the progress of oil consumption, oil sector employment and national unemployment in a nation between 1950 and 2010.\n\nOverall, we can say that the rise in oil use in this country was reflected in an approximately corresponding rate of growth in people employed in the oil business. At the same time, total unemployment dropped by more than half.\n\nRegarding oil consumption, this fluctuated around 20 million barrels per year until 1970, when it rose steadily to reach 40 million in 2000 and around 50 million by 2010. Looking at the data on oil industry jobs, we see that the growth in consumption was matched by a roughly similar threefold trend in employment. Numbers fluctuated around 1,000 people until 1970, before climbing consistently, passing 1,800 in 1980 and reaching 3,100 in 2010.\n\nHowever, turning to national unemployment, this figure declined progressively over the entire period, dropping from 4% in 1950 to 3.1% in 1980, and finally arriving at 1.6% by the last year in question.",
+        band8: "The provided line graph and table detail trends in oil usage, alongside employment metrics in the oil sector and broader national unemployment over a 60-year period.\n\nOverall, increased oil consumption strongly correlated with job creation in the oil sector, which seemingly contributed to a steady decline in the national unemployment rate.\n\nOil consumption remained stable at 20 million barrels between 1950 and 1970. Subsequently, it experienced a continuous upward trajectory, reaching 50 million barrels by 2010. Mirroring this trend, employment within the oil industry hovered between 1,000 and 1,200 individuals until 1970. Following the rise in consumption, the workforce expanded significantly, tripling to 3,100 employees by 2010.\n\nConversely, the national unemployment rate moved in the opposite direction. Starting at 4.0% in 1950, it decreased gradually and consistently, ending the period at just 1.6%. This highlights a clear inverse relationship between the booming oil industry and national joblessness."
+    },
+    {
+        id: 12, title: "12. Sports, Reading, and Books (Mixed)",
+        prompt: "The chart below gives data about the popularity (% of people doing regularly) of sports. The graph shows reading time (mins/day). The table shows book prices.",
+        renderType: "html",
+        htmlContent: `
+        <div style="font-size:13px;"><b>Popularity of Sports (%)</b></div>
+        <canvas id="mix2_1" height="100"></canvas>
+        <div style="font-size:13px; margin-top:10px;"><b>Time spent reading (mins/day)</b></div>
+        <canvas id="mix2_2" height="100"></canvas>
+        <table class='ielts-table' style="margin-top:10px;"><tr><th>Country</th><th>A</th><th>B</th><th>C</th><th>D</th></tr><tr><td>Book Price (Euros)</td><td>7.0</td><td>6.9</td><td>7.1</td><td>7.0</td></tr></table>
+        `,
+        setup: function() {
+            new Chart(document.getElementById('mix2_1'), { type: 'bar', data: { labels: ['A','B','C','D'], datasets: [{label:'Tennis', data:[11,18,10,12], backgroundColor:'#2196f3'},{label:'Swim', data:[9,21,11,10], backgroundColor:'#f44336'},{label:'Run', data:[8,23,12,9], backgroundColor:'#4caf50'},{label:'Gym', data:[10,10,11,26], backgroundColor:'#9c27b0'}] } });
+            new Chart(document.getElementById('mix2_2'), { type: 'bar', data: { labels: ['A','B','C','D'], datasets: [{label:'Mins', data:[55,20,56,55], backgroundColor:'#607d8b'}] } });
+        },
+        band9: "The charts show information for 4 countries regarding the popularity of certain sports, time spent reading and the average price of books.\n\nOverall, country B's higher participation in sport may be reflected in lower reading times, but the price of books appears not to follow this pattern.\n\nIn terms of sports, countries A, C and D are in most respects quite similar. In each, regular participation in tennis, swimming and running is around the 10% mark. Country D is somewhat different because its gym use is about two and a half times higher than the others, at 26%. Nation B is a noticeable exception. Although its gym use (10%) is similar, in other sports it has a much higher participation. It has tennis at about 18%, swimming at 21%, and running is the highest at 23%.\n\nTurning to time spent reading, countries A, C and D are very similar at around 55 minutes, while B is less than half of this at 20 minutes. However, there is no real difference in book prices, where 7 euros is roughly the norm in each.",
+        band8: "The provided visuals detail sports participation rates, daily reading habits, and book costs across four nations.\n\nOverall, higher engagement in physical activities correlates with decreased reading time, as seen in Country B. However, book prices remain uniform regardless of reading habits.\n\nLooking at sports, Countries A, C, and D show similar trends, with roughly 10% of their populations participating in tennis, swimming, and running. Country D diverges only in gym attendance, which peaks significantly at 26%. Conversely, Country B demonstrates much higher athleticism; while gym attendance remains at 10%, participation in running (23%), swimming (21%), and tennis (18%) greatly exceeds the other nations.\n\nRegarding literacy habits, individuals in Countries A, C, and D spend approximately 55 minutes reading daily. In stark contrast, citizens of Country B read for only 20 minutes. Despite this stark difference in reading duration, the cost of purchasing a book is virtually identical across all four regions, averaging €7.00."
+    },
+    {
+        id: 13, title: "13. Urban Traffic Speed (Table)",
+        prompt: "The chart shows the average speed of urban zone traffic (kph) in a number of countries over a fifty year period, including a future estimate.",
+        renderType: "html",
+        htmlContent: `<table class='ielts-table'><tr><th>Country</th><th>1970</th><th>1990</th><th>2010</th><th>2020est</th></tr><tr><td>France</td><td>60</td><td>86</td><td>68</td><td>52</td></tr><tr><td>USA</td><td>48</td><td>57</td><td>53</td><td>43</td></tr><tr><td>Russia</td><td>63</td><td>68</td><td>72</td><td>59</td></tr><tr><td>Chile</td><td>51</td><td>48</td><td>52</td><td>51</td></tr><tr><td>Spain</td><td>51</td><td>50</td><td>53</td><td>61</td></tr></table>`,
+        band9: "The table shows the average velocity of city traffic over a fifty year timescale, with a forecast for the future, across five nations.\n\nOverall, we can see that the general trend is for the speed to increase initially and then decrease by the projected year, with Spain acting as a notable exception.\n\nIn France, traffic speed increased from 60 kph in 1970 to a peak of 86 kph in 1990, before tailing off to a forecast 52 kph in 2020. Similarly, we see the USA peak at 57 kph in 1990, declining to 43 kph at the end. Russia has a similar trend but peaked later, rising to 72 kph in 2010 before falling to below the starting level at 59 kph.\n\nChile, however, fluctuates marginally around 50 kph, remaining largely static over the period. Spain, by contrast, shows a clear rise overall, dipping slightly to 50 kph in 1990 but expected to finish at a peak of 61 kph in 2020.",
+        band8: "The provided table details historical and projected average traffic speeds in urban areas across five countries from 1970 to 2020.\n\nOverall, most nations experienced a peak in traffic speed during the middle of the period, followed by a decline. Spain is the sole country projected to see its highest speeds at the end of the timeframe.\n\nTraffic speeds in France and the USA peaked in 1990 at 86 kph and 57 kph respectively. However, both are forecast to drop significantly by 2020, to 52 kph and 43 kph. Russia followed a similar pattern but hit its maximum speed later, reaching 72 kph in 2010 before an estimated drop to 59 kph in 2020.\n\nIn contrast to these fluctuations, traffic velocity in Chile remained incredibly stable, hovering around 51 kph throughout the entire fifty-year span. Spain exhibited a unique upward trend; after hovering around 51 kph for decades, it is predicted to surge to 61 kph by 2020."
+    },
+    {
+        id: 14, title: "14. Rotterdam Exports & Tax (Tables)",
+        prompt: "The charts give information about the amount of exports (millions of tonnes) moving through Rotterdam port to various global destinations in 2002 and 2012, and the % tax imposed.",
+        renderType: "html",
+        htmlContent: `
+        <div style="font-size:13px;"><b>Exports (millions of tonnes)</b></div>
+        <table class='ielts-table'><tr><th>Dest.</th><th>USA</th><th>Europe</th><th>China</th><th>Asia Pac</th></tr><tr><td>2002</td><td>4200</td><td>6900</td><td>2400</td><td>800</td></tr><tr><td>2012</td><td>3900</td><td>6400</td><td>2300</td><td>2550</td></tr></table>
+        <div style="font-size:13px;"><b>% Tax imposed by destination</b></div>
+        <table class='ielts-table'><tr><th>Dest.</th><th>USA</th><th>Europe</th><th>China</th><th>Asia Pac</th></tr><tr><td>2002</td><td>3%</td><td>5%</td><td>0%</td><td>5%</td></tr><tr><td>2012</td><td>2%</td><td>8%</td><td>2%</td><td>2%</td></tr></table>`,
+        band9: "The tables show us the quantity of exports being transported through Rotterdam over a ten-year period, and the level of taxation imposed on the goods at destination.\n\nIn summary, the decade showed a clear connection between increased export volumes and reduced levels of tax.\n\nRegarding the volumes, most zones declined. For example, Europe - the largest destination - declined from 6,900 million to 6,400 million, and the USA - the second highest - went down to 3,900 million. China dipped slightly to 2,300 million. By marked contrast, volumes to Asia Pacific more than trebled, hitting 2,550 million tonnes.\n\nTurning to taxation, we see that tax increased considerably in all the zones that showed a decline in volumes, reaching 2% in the USA and China, and rising from 5% to 8% in Europe. Meanwhile, the growth zone reduced tax massively, from 5% down to 2% in Asia Pacific.",
+        band8: "The provided tables display export volumes from Rotterdam to four major global regions between 2002 and 2012, alongside the corresponding import tax rates.\n\nOverall, regions that imposed higher taxes experienced a reduction in export volumes, whereas the region that lowered its tax rate saw a massive surge in goods received.\n\nLooking at export volumes, Europe and the USA were the primary recipients, though both saw declines. Exports to Europe fell from 6,900 to 6,400 million tonnes, while the USA dropped from 4,200 to 3,900 million tonnes. China also saw a slight decrease. Conversely, exports to the Asia Pacific region exploded, climbing from a mere 800 million to 2,550 million tonnes.\n\nAnalysing the tax rates reveals an inverse relationship. Europe increased its tax from 5% to 8%, and China introduced a 2% tax where previously there was none. In stark contrast, the Asia Pacific region slashed its tax rate from 5% to 2%, aligning with its massive influx of exports."
+    },
+    {
+        id: 15, title: "15. Children TV & Academic Achievement",
+        prompt: "The tables show data about the amount of television watched by children (hours per day) and the average academic achievement of people in these countries (% completing University).",
+        renderType: "html",
+        htmlContent: `
+        <table class='ielts-table'><tr><th>Country</th><th>Hrs TV/Day</th><th>University (%)</th></tr><tr><td>USA</td><td>4</td><td>29</td></tr><tr><td>Canada</td><td>4</td><td>32</td></tr><tr><td>China</td><td>3</td><td>24</td></tr><tr><td>Italy</td><td>3</td><td>25</td></tr><tr><td>India</td><td>2</td><td>12</td></tr><tr><td>Malta</td><td>1</td><td>18</td></tr></table>`,
+        band9: "The chart gives facts about the daily TV use by children in various countries, plus the proportion finishing university education.\n\nIn summary, TV use and education levels vary widely. It is noticeable, though, that the countries with the highest hours of TV per day are also those with the highest percentage levels of University attainment.\n\nRegarding hours per day watching TV, the USA and Canada have the highest hours at 4. China and Italy are the next highest with 3, India stands at 2, and Malta has only 1 hour per day, which is a quarter of the maximum recorded.\n\nTurning to academic achievement, for University completion, Canada has the highest level at 32%, followed by the USA (29%). Italy and China are in the mid 20% range. The lowest figures here are for Malta (18%) and finally India with only 12%. Therefore, contrary to expectation, higher TV viewing correlates with higher academic achievement.",
+        band8: "The table correlates the average daily television consumption of children with the percentage of the population that completes university education across six nations.\n\nOverall, a surprising positive correlation is evident: countries where children watch the most television also boast the highest rates of university completion.\n\nCanada and the USA report the highest television viewing habits, with children watching 4 hours daily. Correspondingly, these nations lead in tertiary education, with 32% and 29% of their populations completing university, respectively. Following this trend, China and Italy record 3 hours of daily TV consumption, and their university graduation rates sit moderately at 24% and 25%.\n\nAt the lower end of the spectrum, Indian children watch 2 hours of TV, and the country has the lowest university completion rate at a mere 12%. Malta records the absolute minimum TV time at 1 hour per day, and similarly exhibits a low university graduation rate of 18%."
+    },
+    {
+        id: 16, title: "16. Airline Crew, Complaints & Luggage",
+        prompt: "The charts show the number of airline crew needed for flights from Australia, passenger complaints per flight, and average luggage weight (kg).",
+        renderType: "html",
+        htmlContent: `
+        <table class='ielts-table'><tr><th>Destination</th><th>Crew Needed</th><th>Complaints</th><th>Luggage (kg)</th></tr><tr><td>Germany</td><td>15</td><td>1</td><td>38</td></tr><tr><td>Indonesia</td><td>11</td><td>3</td><td>32</td></tr><tr><td>Malaysia</td><td>8</td><td>3</td><td>30</td></tr><tr><td>New Zealand</td><td>6</td><td>6</td><td>15</td></tr></table>`,
+        band9: "The charts give data about four flight destinations from Australia in terms of crew numbers, passenger complaints made and luggage weight per passenger.\n\nOverall, it is apparent that flights to Germany require the most crew and baggage, while those to New Zealand require the least. However, passengers to Germany make the fewest complaints, while flights to New Zealand cause the most.\n\nThe largest crew (15 people) is needed for the flight to Germany, followed by Indonesia (11) and Malaysia (8). The destination requiring the least crew is New Zealand (6). This trend is perfectly reflected in the weight of luggage, with Germany having the heaviest baggage at 38 kg, and New Zealand having the lightest at 15 kg.\n\nHowever, the pattern for customer complaints is reversed. New Zealand flights receive the most complaints (6 per flight) followed by Indonesia and Malaysia with 3 each. Flights to Germany have the fewest complaints, with only 1 per flight.",
+        band8: "The table outlines metrics for flights departing Australia to four countries, detailing crew size, complaint frequency, and luggage weight.\n\nOverall, there is a direct correlation between crew size and luggage weight. Conversely, customer satisfaction operates inversely; flights with the most crew and luggage receive the fewest complaints.\n\nFlights to Germany require the highest resources, needing 15 crew members and accommodating 38kg of luggage per person. Despite this heavy load, it provides the best service, registering a mere 1 complaint per flight. Indonesia and Malaysia require moderate resources (11 and 8 crew respectively, with roughly 30kg of luggage) and both receive 3 complaints per flight.\n\nIn stark contrast, New Zealand flights operate with minimal resources, utilizing only 6 crew members and allowing just 15kg of luggage. This lack of resources seemingly impacts service quality severely, as it generates the highest dissatisfaction, yielding 6 complaints per flight."
+    },
+    {
+        id: 17, title: "17. Tablet Prices, Sales & Ads",
+        prompt: "The charts show normal price ($), promotional discount (%), % increase in sales volume, and ad spend ($000) for tablet computers across 4 stores.",
+        renderType: "html",
+        htmlContent: `<table class='ielts-table'><tr><th>Store</th><th>Price</th><th>Discount</th><th>Sales Increase</th><th>Ad Spend</th></tr><tr><td>Nova</td><td>$565</td><td>25%</td><td>23%</td><td>$21k</td></tr><tr><td>Lewis</td><td>$460</td><td>20%</td><td>21%</td><td>$18k</td></tr><tr><td>Slaker</td><td>$312</td><td>10%</td><td>12%</td><td>$65k</td></tr><tr><td>Smith</td><td>$180</td><td>5%</td><td>4%</td><td>$0k</td></tr></table>`,
+        band9: "The charts show average prices, promotional discounts, sales uplifts and advertising budgets for 4 stores selling tablet computers.\n\nIn summary, Lewis and Nova spend the least on advertising but achieve double the sales uplift by offering double the level of discount compared to mid-priced stores.\n\nLewis and Nova have a much higher base price at $460 and $565 respectively. They offer the highest promotional discounts at 20% and 25%. Consequently, they see the highest rate of uplift in sales volumes on promotion at 21% and 23%. However, they have much lower TV advertising spends at $18,000 and $21,000.\n\nSlaker has a normal price of $312, offers a 10% discount, achieving a 12% sales increase, but spends a massive $65,000 on advertising. The lowest price ($180) is seen in Smith, which offers only a 5% discount, achieves minimal sales increase (4%), and spends nothing on advertising.",
+        band8: "The table cross-references the pricing, promotional strategies, sales impact, and advertising expenditure for tablets across four retail outlets.\n\nOverall, higher discount percentages yield greater sales increases, regardless of advertising expenditure. Premium stores favor heavy discounts over advertising, while mid-tier stores rely heavily on ad spend.\n\nNova and Lewis represent the premium market, pricing tablets at $565 and $460. They utilize aggressive discounting strategies (25% and 20%) which successfully drive massive sales increases of 23% and 21%. Interestingly, they achieve this while keeping advertising budgets low ($21k and $18k).\n\nConversely, Slaker relies on a moderate $312 price and a 10% discount. Despite spending a massive $65k on advertising, its sales only increase by 12%. Smith, offering the cheapest tablet at $180, invests nothing in advertising, offers a negligible 5% discount, and consequently sees the lowest sales boost at just 4%."
+    },
+    {
+        id: 18, title: "18. Income Canada & Poland, Life Events",
+        prompt: "The pie charts show income spent in Canada and Poland. The bar chart shows average age of life events.",
+        renderType: "html",
+        htmlContent: `
+        <table class='ielts-table'><tr><th>Category</th><th>Canada</th><th>Poland</th></tr><tr><td>Leisure</td><td>20%</td><td>10%</td></tr><tr><td>Studies</td><td>15%</td><td>43%</td></tr><tr><td>Transport</td><td>14%</td><td>26%</td></tr></table>
+        <div style="font-size:13px; margin-top:10px;"><b>Age of Events</b></div>
+        <table class='ielts-table'><tr><th>Event</th><th>Canada</th><th>Poland</th></tr><tr><td>Leave Home</td><td>20</td><td>26</td></tr><tr><td>Marriage</td><td>31</td><td>30</td></tr></table>`,
+        band9: "The charts show the percentage of youth income spent on various areas in Poland and Canada, and also key life events by age.\n\nIn summary, young people's expenditure in Canada is more evenly split than Poland, where transport and studies take the vast majority. Furthermore, Canadians leave home much earlier than Poles.\n\nLooking firstly at income, we see that in Canada the highest area of expense is leisure at 20%. Studies and transport are roughly similar at 15% and 14%. In Poland, however, studies take almost half the expenditure at 43%, followed by transport at 26%. Leisure accounts for only 10%.\n\nRegarding life events, we see that in Poland, leaving home happens at 26 years old, whereas in Canada it happens much earlier at 20 years. Getting married, by contrast, is similar in both countries, occurring at around 30 to 31 years of age.",
+        band8: "The provided tables detail the spending habits of youths in Canada and Poland, alongside the average ages for significant life milestones.\n\nOverall, Polish youths dedicate the vast majority of their income to education and transit, whereas Canadians exhibit more balanced spending heavily weighted toward leisure. Additionally, Canadians gain independence earlier than their Polish peers.\n\nFinancially, Polish youths allocate a massive 43% of their income to studies and 26% to transport, leaving a mere 10% for leisure. Conversely, Canadians prioritize leisure, spending 20% of their funds on it. Their remaining expenditures are balanced, with studies and transport utilizing 15% and 14% respectively.\n\nLooking at life milestones, a stark contrast exists in independence; Canadians leave the family home at age 20, a full six years earlier than youths in Poland. Despite this difference in leaving home, citizens of both nations delay marriage until roughly the same age, marrying at 30 in Poland and 31 in Canada."
+    },
+    {
+        id: 19, title: "19. UK Commuter Projections (Bar)",
+        prompt: "The chart below shows the number of UK commuters travelling each day by car, bus or train.",
+        renderType: "chart",
+        setup: (ctx) => new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['1990', '2010', '2030 (est)'],
+                datasets: [
+                    { label: 'Car', data: [6, 7, 9], backgroundColor: '#1976d2' },
+                    { label: 'Train', data: [2.5, 3, 5], backgroundColor: '#ff9800' }
+                ]
+            },
+            options: { scales: { y: { beginAtZero: true, max: 10, title:{display:true, text:"Millions"} } } }
+        }),
+        band9: "The bar chart provides data on the varying transportation methods adopted by UK commuters across three specific years: 1990, 2010, and projected figures for 2030.\n\nOverall, the car was the most popular mode of transport, steadily increasing over the period. Trains, though utilized significantly less than cars, also experienced notable and continuous growth.\n\nIn 1990, 6 million commuters travelled by car. This number rose gradually to 7 million in 2010, and it is projected to peak at 9 million by 2030, maintaining its position as the dominant mode of transport.\n\nTrain travel followed a similar upward trajectory but at a lower volume. Starting at 2.5 million users in 1990, it gained momentum to reach 3 million in 2010. By 2030, it is forecasted to experience a significant surge, reaching 5 million daily commuters. Despite this growth, trains will still be used by roughly half as many people as cars.",
+        band8: "The bar chart tracks the daily commuting preferences—specifically car and train usage—in the UK over a 40-year timeframe, including future projections.\n\nOverall, both modes of transport demonstrate an upward trend. Cars maintained absolute dominance throughout the period, although trains are projected to see the highest proportional growth.\n\nLooking at automobiles, they were the preferred method in 1990, with 6 million daily users. This figure climbed to 7 million by 2010 and is forecasted to accelerate further, hitting a high of 9 million by 2030.\n\nTrain usage, while starting at a much lower baseline of 2.5 million in 1990, showed a steady positive trend. It rose to 3 million in 2010 and is expected to nearly double its original figure by 2030, reaching 5 million users. Despite this impressive growth rate, trains remain a secondary option compared to the sheer volume of car commuters."
+    },
+    {
+        id: 20, title: "20. Global Population Distribution (Pie)",
+        prompt: "The pie charts show the distribution of the world's population by region in 1900 and 2000.",
+        renderType: "html",
+        htmlContent: `
+        <div style="display:flex; justify-content:space-around; align-items:center;">
+            <div style="width:45%;"><canvas id="pie3"></canvas><p style="text-align:center; font-weight:bold;">1900</p></div>
+            <div style="width:45%;"><canvas id="pie4"></canvas><p style="text-align:center; font-weight:bold;">2000</p></div>
+        </div>
+        `,
+        setup: function() {
+            new Chart(document.getElementById('pie3'), { type: 'pie', data: { labels: ['Asia', 'Europe', 'Africa', 'Americas'], datasets: [{ data: [60, 25, 8, 7], backgroundColor: ['#4caf50','#2196f3','#ff9800','#f44336'] }] } });
+            new Chart(document.getElementById('pie4'), { type: 'pie', data: { labels: ['Asia', 'Europe', 'Africa', 'Americas'], datasets: [{ data: [54, 14, 14, 18], backgroundColor: ['#4caf50','#2196f3','#ff9800','#f44336'] }] } });
+        },
+        band9: "The pie charts compare the demographic distribution of the global population across four major regions in the years 1900 and 2000.\n\nOverall, Asia remained the most populous region throughout the century. However, its share, along with Europe's, declined, whereas the populations of Africa and the Americas experienced significant proportional growth.\n\nIn 1900, Asia accounted for a massive 60% of the global population. By 2000, this figure had dropped slightly to 54%, though it still held the absolute majority. Europe saw a much sharper decline; it housed 25% of the world's citizens in 1900, but this proportion almost halved to just 14% a century later.\n\nConversely, the Americas and Africa saw substantial demographic expansion. The Americas expanded its share from a mere 7% in 1900 to 18% in 2000. Similarly, Africa's proportion of the global population nearly doubled, rising from 8% to 14%, bringing it level with Europe.",
+        band8: "The two pie charts illustrate how the global population was distributed across Asia, Europe, Africa, and the Americas at the turn of the 20th and 21st centuries.\n\nOverall, while Asia consistently housed the majority of the world's citizens, the demographic center shifted slightly away from Europe and towards the Americas and Africa.\n\nIn 1900, Asia dominated the charts, holding 60% of the global populace. A century later, it experienced a minor contraction to 54%. Europe experienced a much more drastic reduction; its share plummeted from a quarter (25%) of the world's population in 1900 to just 14% by the year 2000.\n\nIn stark contrast, the other regions grew substantially. The Americas saw the most dramatic proportional increase, surging from the smallest demographic at 7% up to 18%. Africa followed a similar upward trajectory, increasing its global share from 8% to 14%, effectively tying with Europe's population share by the end of the century."
+    }
+];
+
+// --- APP LOGIC ---
+
+let currentQuestion = null;
+let timerInterval = null;
+let secondsRemaining = 1200; // 20 minutes
+
+window.onload = () => {
+    const qSelect = document.getElementById('q-select');
+    questions.forEach(q => {
+        const opt = document.createElement('option');
+        opt.value = q.id;
+        opt.textContent = q.title;
+        qSelect.appendChild(opt);
+    });
+    document.getElementById('essay-box').addEventListener('input', updateWordCount);
+};
+
+function startTest() {
+    const name = document.getElementById('cand-name').value;
+    const id = document.getElementById('cand-id').value;
+    const qId = parseInt(document.getElementById('q-select').value);
+
+    if (!name || !id) {
+        alert("Please enter your Full Name and Candidate ID to begin.");
+        return;
+    }
+
+    currentQuestion = questions.find(q => q.id === qId);
+
+    document.getElementById('display-name').textContent = name;
+    document.getElementById('display-id').textContent = id;
+    document.getElementById('candidate-info').style.display = 'block';
+
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('test-page').style.display = 'block';
+
+    document.getElementById('q-title').textContent = currentQuestion.title;
+    document.getElementById('q-prompt').textContent = currentQuestion.prompt;
+
+    const visualArea = document.getElementById('visual-render-area');
+    visualArea.innerHTML = ""; 
+
+    if (currentQuestion.renderType === 'chart') {
+        const canvas = document.createElement('canvas');
+        visualArea.appendChild(canvas);
+        if (window.chartInstance) window.chartInstance.destroy();
+        window.chartInstance = currentQuestion.setup(canvas);
+    } else if (currentQuestion.renderType === 'html') {
+        visualArea.innerHTML = currentQuestion.htmlContent;
+        if(currentQuestion.setup) currentQuestion.setup();
+    }
+
+    startTimer();
+}
+
+function updateWordCount() {
+    const text = document.getElementById('essay-box').value.trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    document.getElementById('word-count').textContent = words;
+    return words;
+}
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        secondsRemaining--;
+        const m = Math.floor(secondsRemaining / 60).toString().padStart(2, '0');
+        const s = (secondsRemaining % 60).toString().padStart(2, '0');
+        document.getElementById('timer').textContent = `${m}:${s}`;
+        
+        if (secondsRemaining <= 0) {
+            clearInterval(timerInterval);
+            alert("Time is up! Submitting your answer automatically.");
+            submitTest();
+        }
+    }, 1000);
+}
+
+// --- STRICT IELTS EXAMINER GRADING LOGIC ---
+function submitTest() {
+    clearInterval(timerInterval);
+    const text = document.getElementById('essay-box').value;
+    const words = updateWordCount();
+
+    if (words === 0) {
+        alert("You have not written anything! Please write your response before submitting.");
+        return;
+    }
+
+    let ta = 9.0, cc = 9.0, lr = 9.0, gra = 9.0;
+    let notes = [];
+    
+    const wordsArr = text.split(/\s+/).filter(w => w.length > 0);
+    const uniqueWords = new Set(wordsArr.map(w => w.toLowerCase())).size;
+    const ttr = uniqueWords / (words || 1); // Lexical Diversity
+    
+    // Check Off-topic / Gibberish
+    const promptKeywords = currentQuestion.prompt.toLowerCase().match(/[a-z]{4,}/g) || [];
+    const answerWordsLower = text.toLowerCase();
+    let keywordMatches = 0;
+    promptKeywords.forEach(kw => {
+        if (answerWordsLower.includes(kw)) keywordMatches++;
+    });
+
+    if (words < 30) {
+        ta=1.0; cc=1.0; lr=1.0; gra=1.0;
+        notes.push("<b>SEVERE PENALTY:</b> Response is far too short to evaluate.");
+    } else if (ttr < 0.35 && words > 50) {
+        ta=1.0; cc=1.0; lr=1.0; gra=1.0;
+        notes.push("<b>SEVERE PENALTY:</b> Response is highly repetitive or meaningless (Gibberish detected).");
+    } else if (keywordMatches < 1 && words > 40) {
+        ta=2.0; cc=2.0; lr=2.0; gra=2.0;
+        notes.push("<b>SEVERE PENALTY:</b> Response is entirely off-topic.");
+    } else {
+        // --- Normal Strict Checks ---
+        if (words < 150) { 
+            ta = Math.min(ta, 4.5); 
+            notes.push("<b>TA Penalty:</b> Underlength (< 150 words).");
+        }
+        if (!text.match(/overall|in general|to summarise|clear that/i)) {
+            ta = Math.min(ta, 5.0);
+            notes.push("<b>TA Penalty:</b> No clear overview presented.");
+        }
+        if (!text.match(/\d+/) && currentQuestion.id !== 3) { // Process doesn't strictly need digits
+            ta = Math.min(ta, 4.5);
+            notes.push("<b>TA Penalty:</b> No numerical data extracted.");
+        }
+
+        let paragraphs = text.split(/\n\s*\n/).filter(p => p.trim().length > 0).length;
+        if (paragraphs === 1 && words > 50) {
+            cc = Math.min(cc, 5.0);
+            notes.push("<b>CC Penalty:</b> No paragraphing utilized.");
+        }
+        
+        let linkers = ["furthermore", "moreover", "in addition", "however", "meanwhile", "in contrast", "while", "whereas", "similarly", "conversely"];
+        let linkerCount = linkers.filter(l => text.toLowerCase().includes(l)).length;
+        if (linkerCount < 2) { cc = Math.min(cc, 5.5); }
+
+        let vocabList = ["increase", "decrease", "fluctuate", "plummet", "surge", "proportion", "percentage", "trend", "respectively"];
+        let vocabCount = vocabList.filter(v => text.toLowerCase().includes(v)).length;
+        if (vocabCount < 2) { lr = Math.min(lr, 5.5); }
+
+        let sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+        let avgLen = words / (sentences.length || 1);
+        let complexGrammar = ["which", "who", "although", "despite", "because", "resulting", "compared", "whereas"];
+        let complexCount = complexGrammar.filter(c => text.toLowerCase().includes(c)).length;
+
+        if (avgLen < 8) { gra = Math.min(gra, 5.0); }
+        if (complexCount < 2) { gra = Math.min(gra, 6.0); }
+    }
+
+    // Capping and Averages
+    ta = Math.min(Math.max(ta, 1.0), 9.0);
+    cc = Math.min(Math.max(cc, 1.0), 9.0);
+    lr = Math.min(Math.max(lr, 1.0), 9.0);
+    gra = Math.min(Math.max(gra, 1.0), 9.0);
+
+    const overall = (ta + cc + lr + gra) / 4;
+    const roundedOverall = Math.round(overall * 2) / 2;
+
+    // Update DOM
+    document.getElementById('res-ta').textContent = ta.toFixed(1);
+    document.getElementById('res-cc').textContent = cc.toFixed(1);
+    document.getElementById('res-lr').textContent = lr.toFixed(1);
+    document.getElementById('res-gra').textContent = gra.toFixed(1);
+    document.getElementById('res-overall').textContent = roundedOverall.toFixed(1);
+    
+    if (notes.length === 0) {
+        document.getElementById('examiner-notes').innerHTML = "<b>Excellent Work:</b> You met structural, lexical, and grammatical requirements based on strict IELTS descriptors.";
+    } else {
+        document.getElementById('examiner-notes').innerHTML = notes.join('<br><br>');
+    }
+
+    // Simulated Error Highlighting 
+    const basicWords = ['good', 'bad', 'big', 'small', 'go', 'went', 'up', 'down'];
+    const highlightedText = wordsArr.map((w, i) => {
+        const cleanWord = w.replace(/[.,!?]/g, '').toLowerCase();
+        if (basicWords.includes(cleanWord)) {
+            return `<span class="error-highlight" title="Avoid overly basic vocabulary.">${w}</span>`;
+        }
+        return w;
+    }).join(' ');
+
+    document.getElementById('reviewed-text').innerHTML = highlightedText;
+
+    // Inject Model Answers
+    document.getElementById('band9').innerHTML = `<p>${currentQuestion.band9.replace(/\n/g, '<br>')}</p>`;
+    document.getElementById('band8').innerHTML = `<p>${currentQuestion.band8.replace(/\n/g, '<br>')}</p>`;
+
+    // Switch Views
+    document.getElementById('test-page').style.display = 'none';
+    document.getElementById('review-page').style.display = 'block';
+}
+
+function showTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.target.classList.add('active');
+}
+</script>
+
+</body>
+</html>
